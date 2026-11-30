@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
-import { mkdirSync, chmodSync } from 'node:fs';
+import { mkdirSync, chmodSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 export function nodeFilePath(directory, hostname) {
@@ -107,6 +107,24 @@ export function readNodePage(filename, server, { limit = 20, offset = 0 } = {}) 
       system: state ? JSON.parse(state.system_json) : {},
       userCount: state?.user_count ?? null, updatedAt: state?.updated_at ?? null,
       contributors, plans, history, pagination: { limit, offset, totalRuns },
+    };
+  } finally { db.close(); }
+}
+
+// Newest disk and network results of one node, for the racks view. Older runs stay on the node page.
+export function readLatestPerf(filename) {
+  const empty = { runs: 0, measuredAt: null, disk: [], speed: [] };
+  if (!existsSync(filename)) return empty;
+  const db = new DatabaseSync(filename, { readOnly: true });
+  try {
+    const latest = column => db.prepare(`SELECT measured_at, submitted_at, ${column} FROM benchmark_runs WHERE ${column} != '[]' ORDER BY id DESC LIMIT 1`).get();
+    const disk = latest('disk_json'), speed = latest('speed_json');
+    const runs = db.prepare('SELECT count(*) AS total FROM benchmark_runs').get().total;
+    return {
+      runs,
+      measuredAt: (disk || speed) ? (disk || speed).measured_at || (disk || speed).submitted_at : null,
+      disk: disk ? JSON.parse(disk.disk_json) : [],
+      speed: speed ? JSON.parse(speed.speed_json).map(({ mode, send, receive }) => ({ mode, send, receive })) : [],
     };
   } finally { db.close(); }
 }

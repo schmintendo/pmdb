@@ -6,6 +6,8 @@ import './upload.css';
 import NodePage from './NodePage.jsx';
 import { USER_COUNT_COMMAND } from './user-count.mjs';
 import './node-pages.css';
+import RacksPage from './RacksPage.jsx';
+import './racks.css';
 
 const PAGE_SIZES = [10, 25, 50, 100];
 const PAGE_SIZE_STORAGE_KEY = 'pmdb.pageSize';
@@ -164,7 +166,7 @@ function App() {
   const activeFilters = Boolean(globalFilter || columnFilters.length);
   function reset() { setGlobalFilter(''); setColumnFilters([]); table.setPageIndex(0); }
   return <div className="app">
-    <header className="topbar"><a className="brand" href="./"><span className="brand-mark" aria-hidden="true">▦</span>pmdb<span className="brand-dot">.</span>fyi</a><span className="demo-label">A DATABASE OF PULSEDMEDIA NODES</span></header>
+    <header className="topbar"><a className="brand" href="./"><span className="brand-mark" aria-hidden="true">▦</span>pmdb<span className="brand-dot">.</span>fyi</a><span className="demo-label">A DATABASE OF PULSEDMEDIA NODES</span><nav className="topnav"><a href="/" aria-current="page">Servers</a><a href="/racks">Racks</a></nav></header>
     <main>
       <section className="stats" aria-label="Catalog overview">
         <div><span>Servers</span><strong>{data.length}<small>in the catalog</small></strong></div>
@@ -197,6 +199,7 @@ function App() {
   </div>;
 }
 function Route() {
+  if (/^\/racks\/?$/.test(window.location.pathname)) return <RacksPage />;
   const node = window.location.pathname.match(/^\/nodes\/([^/]+)\/?$/);
   if (node) {
     let hostname;
