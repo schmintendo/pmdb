@@ -64,12 +64,13 @@ Run this separate command on the node and paste its integer output into
 **Number of users**:
 
 ```sh
-awk -F: '$3 > 1000 && $3 != 65534 {n++} END {print n+0}' /etc/passwd
+awk -F: '$3 >= 1000 && $3 != 65534 {n++} END {print n+0}' /etc/passwd
 ```
 
-It counts UIDs greater than 1000, excluding `nobody` (UID 65534). Root (UID 0)
-and UID 1000 are not counted. Other service accounts above the threshold are
-included. This is a reported account count, not currently logged-in sessions.
+It counts UIDs of 1000 or more, excluding `nobody` (UID 65534). Regular accounts
+start at UID 1000, which on Pulsed Media is the first customer account, so it is
+counted; root (UID 0) and the system accounts below 1000 are not. Other service
+accounts above the threshold are included. This is a reported account count, not currently logged-in sessions.
 Zero is valid; leave the field blank if unknown.
 
 Saving updates the table immediately, with no GitHub commit or redeployment.
