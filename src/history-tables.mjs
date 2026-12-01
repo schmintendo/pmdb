@@ -56,3 +56,12 @@ export function appendRuns(previous = [], incoming = []) {
     return true;
   })];
 }
+
+// "1.20 Gbits/sec" -> 1200 (Mbit/s). Null when the value is missing or unreadable.
+export function mbit(value) {
+  const match = String(value ?? '').trim().match(/^([\d.]+)\s*([KMGT]?)bits?\/s/i);
+  if (!match) return null;
+  const factor = { '': 1e-6, K: 1e-3, M: 1, G: 1e3, T: 1e6 }[match[2].toUpperCase()];
+  const result = Number(match[1]) * factor;
+  return Number.isFinite(result) ? result : null;
+}
