@@ -69,3 +69,14 @@
   .node-measurements > div { grid-template-columns: 110px minmax(0, 1fr); gap: 12px; }
   .node-navigation { align-items: flex-start; }
 }
+.history-charts { margin-bottom: 20px; }
+.chart-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; padding: 22px; }
+.history-chart { margin: 0; }
+.history-chart figcaption { font-size: 12px; color: #c6d6cb; margin-bottom: 6px; }
+.history-chart figcaption small { color: var(--muted); margin-left: 6px; }
+.history-chart svg { width: 100%; height: auto; background: #121a15; border: 1px solid var(--border); border-radius: 8px; }
+.history-chart .line, .history-chart .dot { stroke-width: 2; }
+.history-chart .line-0 { stroke: #7fd49a; } .history-chart .dot-0 { fill: #7fd49a; }
+.history-chart .line-1 { stroke: #e8b86a; } .history-chart .dot-1 { fill: #e8b86a; }
+.chart-legend { margin: 6px 0 0; font-size: 11px; display: flex; gap: 12px; }
+.chart-legend .key-0 { color: #7fd49a; } .chart-legend .key-1 { color: #e8b86a; }
