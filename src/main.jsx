@@ -4,6 +4,7 @@ import { flexRender, getCoreRowModel, getFilteredRowModel, getPaginationRowModel
 import './styles.css';
 import './upload.css';
 import NodePage from './NodePage.jsx';
+import { USER_COUNT_COMMAND } from './user-count.mjs';
 import './node-pages.css';
 
 const PAGE_SIZES = [10, 25, 50, 100];
@@ -101,7 +102,7 @@ function UploadDialog({ onClose, onSaved, plans }) {
         <CommandSnippet title="YABS JSON" command="curl -sL yabs.sh | bash -s -- -gw yabs.json" note="Includes network and disk benchmarks; skips Geekbench." />
       </div>
       <div className="user-count-section">
-        <CommandSnippet title="Count node users" command={"awk -F: '$3 > 1000 && $3 != 65534 {n++} END {print n+0}' /etc/passwd"} note="Counts /etc/passwd entries with UID greater than 1000, excluding nobody (UID 65534)." />
+        <CommandSnippet title="Count node users" command={USER_COUNT_COMMAND} note="Counts /etc/passwd entries with UID 1000 or higher, excluding nobody (UID 65534)." />
         <label className="form-field">Number of users (optional)<input type="number" min="0" max="10000000" step="1" inputMode="numeric" value={userCount} onChange={e => setUserCount(e.target.value)} placeholder="Paste the integer returned above, or leave empty" disabled={busy} /></label>
       </div>
       {error && <p className="error-box" role="alert">{error}</p>}
