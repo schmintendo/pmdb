@@ -87,6 +87,29 @@ on the same node can update that entry. Identifiers are not returned in public
 API responses or displayed on the node page. The API field remains `username`
 for compatibility with existing records and scripts.
 
+## Uploading from a script
+
+The upload form is optional: `POST /api/servers` takes JSON, so a cron job can
+send each YABS run itself.
+
+```sh
+curl -sL yabs.sh | bash -s -- -gw yabs.json
+python3 - <<'PY'
+import json, urllib.request
+body = {"serverName": "le4-0-105-238louhi", "yabsText": open("yabs.json").read(),
+        "username": "my-nickname"}  # same identifier every time; "plan" and "userCount" are optional
+req = urllib.request.Request("https://pmdb.fyi/api/servers", json.dumps(body).encode(),
+                             {"Content-Type": "application/json"})
+print(urllib.request.urlopen(req).status)  # 201 added, 200 already known or updated
+PY
+```
+
+Re-sending a run with the same identifier and timestamp does not duplicate it, so
+scripts and backfills can be re-run safely. Replaying old runs is bounded by the
+upload limit (30 per connection IP per 10 minutes): pause about 21 seconds
+between posts. `GET /api/config` lists the accepted `plan` names; an unknown plan
+is refused with 400, so a script may retry without it.
+
 ## Individual node pages
 
 Click a hostname in the main table to open `/nodes/<hostname>`. Each node page
