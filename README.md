@@ -345,7 +345,9 @@ uploads a tarball of `dist/`, `server/`, `scripts/`, `config/` and the package
 files. The VPS unpacks it into `releases/<commit>`, repoints the `current`
 symlink and restarts the app in the `pmdb` tmux session on `127.0.0.1:3000`.
 The step fails if `http://127.0.0.1:3000/api/health` stays unhealthy, and then
-restores the release that was live before.
+restores the release that was live before. Cloudflare answers HTTP 403 to GitHub
+runner addresses, so the workflow checks `https://pmdb.fyi/api/health` through
+Caddy on the VPS instead of from the runner.
 
 Durable state lives outside the release directories, so every deploy keeps it:
 

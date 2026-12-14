@@ -62,11 +62,10 @@ jobs:
           ssh "$DEPLOY_USER@$HOST" \
             "bash pmdbfyi-node/remote-deploy.sh /tmp/pmdb-${{ github.sha }}.tar.gz ${{ github.sha }} && rm -f /tmp/pmdb-${{ github.sha }}.tar.gz"
 
-      - name: Smoke test
+      - name: Smoke test through Caddy
+        env:
+          HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
         run: |
-          for _ in $(seq 1 10); do
-            curl -fsS --max-time 5 https://pmdb.fyi/api/health | grep -q '"ok":true' && exit 0
-            sleep 3
-          done
-          echo "https://pmdb.fyi/api/health did not report ok" >&2
-          exit 1
+          ssh "$DEPLOY_USER@$HOST" \
+            'curl -fsS -k --resolve pmdb.fyi:443:127.0.0.1 https://pmdb.fyi/api/health' | grep -q '"ok":true'
