@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { HALF_W } from './racks.mjs';
+import { HALF_W, rackAt } from './racks.mjs';
 
 // Canvas cannot read CSS variables; these match styles.css.
 const PAL = { panel: '#171e1a', rule: '#303c34', muted: '#a0b1a5', fg: '#d6e1da', bg: '#101513', ok: '#7fd49a', accent: '#e8b86a' };
@@ -115,8 +115,8 @@ export default function RacksCanvas({ scene }) {
     return () => el.removeEventListener('wheel', wheel);
   }, [paint]);
   const hit = e => {
-    const r = canvas.current.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
-    return boxes.current.find(b => px >= b.x0 && px <= b.x1 && py >= b.y0 && py <= b.y1)?.rack;
+    const r = canvas.current.getBoundingClientRect();
+    return rackAt(boxes.current, e.clientX - r.left, e.clientY - r.top);
   };
   return <div className="hangar-wrap">
     <div ref={stage} className="hangar-stage"

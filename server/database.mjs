@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { InputError, datacenterFor, normalizeHostname } from './yabs.mjs';
 import { inferQuickSync } from './submission.mjs';
-import { nodeFilePath, initializeNodeFile, prepareNodeDirectory, writeNodeSubmission, readNodePage, readLatestPerf } from './node-store.mjs';
+import { nodeFilePath, initializeNodeFile, prepareNodeDirectory, writeNodeSubmission, readNodePage, readLatestPerf, emptyPerf } from './node-store.mjs';
 
 export function openDatabase(filename, { nodesPath } = {}) {
   if (filename !== ':memory:') mkdirSync(dirname(filename), { recursive: true, mode: 0o700 });
@@ -94,7 +94,14 @@ export function openDatabase(filename, { nodesPath } = {}) {
   } catch (error) { db.exec('ROLLBACK'); db.close(); throw error; }
   return {
     list() { return select.all().map(publicRecord); },
-    racks() { return select.all().map(row => ({ serverName: row.server_name, ...readLatestPerf(nodeFilePath(nodeDirectory, row.server_name)) })); },
+    // One unreadable node file must not blank the whole racks page: its rack stays grey.
+    racks() {
+      return select.all().map(row => {
+        const serverName = row.server_name;
+        try { return { serverName, ...readLatestPerf(nodeFilePath(nodeDirectory, serverName)) }; }
+        catch { return { serverName, ...emptyPerf() }; }
+      });
+    },
     find(name) { const row = find.get(name); return row ? publicRecord(row) : null; },
     nodeDetails(name, pagination) {
       const row = findNode(name);

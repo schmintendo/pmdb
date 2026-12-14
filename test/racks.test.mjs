@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { blockIops, blockMBps, buildScene, METRICS, groupHalls, hallOf, rackLabel, siteOf, STEP } from '../src/racks.mjs';
+import { blockIops, blockMBps, buildScene, METRICS, groupHalls, hallOf, rackAt, rackLabel, siteOf, STEP } from '../src/racks.mjs';
 import { createApp } from '../server/index.mjs';
 
 test('hall comes from the hostname prefix, Unknown without a hyphen', () => {
@@ -19,6 +20,17 @@ test('rack label drops the IP octet glued to the account name, keeping dashed na
   assert.equal(rackLabel('le4-0-78-102caroline.pulsedmedia.com'), 'caroline');
   assert.equal(rackLabel('le1-3-113runkateira.pulsedmedia.com'), 'runkateira');
   assert.equal(rackLabel('le4-0-1-224fact-core.pulsedmedia.com'), 'fact-core');
+});
+
+test('rackAt opens the nearest rack when two boxes overlap', () => {
+  const back = { rack: 'back' }, front = { rack: 'front' };
+  const boxes = [
+    { x0: 0, x1: 10, y0: 0, y1: 10, rack: back },
+    { x0: 5, x1: 15, y0: 5, y1: 15, rack: front },
+  ];
+  assert.equal(rackAt(boxes, 7, 7), front, 'the last drawn rack is the one on top');
+  assert.equal(rackAt(boxes, 1, 1), back, 'outside the overlap the rear rack still opens');
+  assert.equal(rackAt(boxes, 20, 20), undefined);
 });
 
 test('groupHalls sorts halls and racks', () => {
@@ -84,6 +96,23 @@ test('/api/racks returns the newest disk and network results per node', async t 
   assert.equal(racks[0].runs, 2);
   assert.equal(racks[0].disk[0].combined, 300, 'the newest run wins');
   assert.deepEqual(racks[0].speed, [{ mode: 'IPv4', send: '2 Gbits/sec', receive: '1 Gbits/sec' }]);
+});
+
+test('/api/racks still answers when one node database cannot be read', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'pmdb-racks-'));
+  mkdirSync(join(directory, 'dist'));
+  const nodes = join(directory, 'nodes');
+  const app = createApp({ databasePath: join(directory, 's.sqlite'), distPath: join(directory, 'dist'), nodesPath: nodes, plans: ['Plan'] });
+  await new Promise(resolve => app.server.listen(0, '127.0.0.1', resolve));
+  t.after(() => app.server.close());
+  const base = `http://127.0.0.1:${app.server.address().port}`;
+  const row = { serverName: 'le9-0-2-2broken', username: 'u', processorName: 'CPU', coreCount: 4, ramGiB: 8, storageTiB: 1 };
+  const created = await fetch(base + '/api/servers/raw', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(row) });
+  assert.equal(created.status, 201);
+  writeFileSync(join(nodes, `${createHash('sha256').update(row.serverName).digest('hex')}.sqlite`), 'not a database');
+  const response = await fetch(base + '/api/racks');
+  assert.equal(response.status, 200, 'a broken node file must not blank the page');
+  assert.deepEqual((await response.json()).map(({ serverName, runs }) => [serverName, runs]), [['le9-0-2-2broken.pulsedmedia.com', 0]], 'the broken node stays listed, grey and empty');
 });
 
 test('the metric choice changes what sizes the racks', () => {

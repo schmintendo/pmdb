@@ -21,6 +21,16 @@ export function rackLabel(serverName) {
   return tail.replace(/^\d+/, '') || String(serverName);
 }
 
+// The rack under a point. Boxes arrive in painter order, farthest first, so the last
+// match is the one drawn on top; a click on two overlapping racks opens the near one.
+export function rackAt(boxes, x, y) {
+  for (let i = boxes.length - 1; i >= 0; i -= 1) {
+    const box = boxes[i];
+    if (x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1) return box.rack;
+  }
+  return undefined;
+}
+
 export function groupHalls(servers) {
   const halls = new Map();
   for (const server of servers) {

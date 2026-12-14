@@ -111,15 +111,22 @@ export function readNodePage(filename, server, { limit = 20, offset = 0 } = {}) 
   } finally { db.close(); }
 }
 
+// No benchmark data: a node without runs, and the fallback for a file that cannot be read.
+export function emptyPerf() {
+  return { runs: 0, measuredAt: null, disk: [], speed: [] };
+}
+
 // Newest disk and network results of one node, for the racks view. Older runs stay on the node page.
+// Reads exactly like readNodePage, so a submission committing at the same moment waits instead of failing.
 export function readLatestPerf(filename) {
-  const empty = { runs: 0, measuredAt: null, disk: [], speed: [] };
-  if (!existsSync(filename)) return empty;
+  if (!existsSync(filename)) return emptyPerf();
   const db = new DatabaseSync(filename, { readOnly: true });
   try {
+    db.exec('PRAGMA busy_timeout=5000; PRAGMA trusted_schema=OFF; BEGIN');
     const latest = column => db.prepare(`SELECT measured_at, submitted_at, ${column} FROM benchmark_runs WHERE ${column} != '[]' ORDER BY id DESC LIMIT 1`).get();
     const disk = latest('disk_json'), speed = latest('speed_json');
     const runs = db.prepare('SELECT count(*) AS total FROM benchmark_runs').get().total;
+    db.exec('COMMIT');
     return {
       runs,
       measuredAt: (disk || speed) ? (disk || speed).measured_at || (disk || speed).submitted_at : null,
