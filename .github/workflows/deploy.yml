@@ -1,0 +1,72 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Package
+        run: tar -czf "$RUNNER_TEMP/release.tar.gz" dist server scripts config package.json package-lock.json
+
+      - name: Configure SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Upload
+        env:
+          HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+        run: |
+          scp -q "$RUNNER_TEMP/release.tar.gz" "$DEPLOY_USER@$HOST:/tmp/pmdb-${{ github.sha }}.tar.gz"
+          scp -q deploy/remote-deploy.sh "$DEPLOY_USER@$HOST:pmdbfyi-node/remote-deploy.sh"
+
+      - name: Deploy
+        env:
+          HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+        run: |
+          ssh "$DEPLOY_USER@$HOST" \
+            "bash pmdbfyi-node/remote-deploy.sh /tmp/pmdb-${{ github.sha }}.tar.gz ${{ github.sha }} && rm -f /tmp/pmdb-${{ github.sha }}.tar.gz"
+
+      - name: Smoke test
+        run: |
+          for _ in $(seq 1 10); do
+            curl -fsS --max-time 5 https://pmdb.fyi/api/health | grep -q '"ok":true' && exit 0
+            sleep 3
+          done
+          echo "https://pmdb.fyi/api/health did not report ok" >&2
+          exit 1

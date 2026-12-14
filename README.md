@@ -334,6 +334,47 @@ The container runs as a nonroot user, drops Linux capabilities, has no-new-privi
 
 After changing application code, run `docker compose up -d --build` again. Uploading a server never requires rebuilding the container.
 
+## Automatic deploys from GitHub
+
+A push to `main` builds, tests and deploys the site to the production VPS.
+`.github/workflows/deploy.yml` runs the pipeline, and `deploy/remote-deploy.sh`
+runs on the VPS.
+
+The runner installs dependencies, runs `npm test`, builds the frontend and
+uploads a tarball of `dist/`, `server/`, `scripts/`, `config/` and the package
+files. The VPS unpacks it into `releases/<commit>`, repoints the `current`
+symlink and restarts the app in the `pmdb` tmux session on `127.0.0.1:3000`.
+The step fails if `http://127.0.0.1:3000/api/health` stays unhealthy, and then
+restores the release that was live before.
+
+Durable state lives outside the release directories, so every deploy keeps it:
+
+- `/home/pmdb/pmdbfyi-node/data/` holds `servers.sqlite` and `nodes/`.
+- `/home/pmdb/pmdbfyi-node/.env` sets `DATABASE_PATH`, `NODE_DATABASE_DIR` and
+  `PLANS_PATH` to absolute paths.
+- `/home/pmdb/pmdbfyi-node/config/plans.json` is the live plan list. It differs
+  from the copy in the repository, and deploys never overwrite it.
+
+The workflow needs these repository settings:
+
+| Name | Kind | Value |
+| --- | --- | --- |
+| `DEPLOY_SSH_KEY` | secret | private key authorized for `pmdb` |
+| `DEPLOY_KNOWN_HOSTS` | secret | pinned `ssh-keyscan` output for the VPS |
+| `DEPLOY_HOST` | variable | `64.44.157.89` |
+| `DEPLOY_USER` | variable | `pmdb` |
+
+The deploy key uses the `restrict` option, so it cannot open a terminal or
+forward ports. Password login stays enabled for the owner.
+
+The VPS keeps the newest five releases. To roll back, run the workflow from an
+older commit, or run this on the VPS:
+
+```sh
+cd /home/pmdb/pmdbfyi-node
+bash remote-deploy.sh --rollback <commit>
+```
+
 ## Deploy without Docker
 
 Install Node.js 24+, then:
