@@ -369,8 +369,9 @@ The workflow needs these repository settings:
 The deploy key uses the `restrict` option, so it cannot open a terminal or
 forward ports. Password login stays enabled for the owner.
 
-The VPS keeps the newest five releases. To roll back, run the workflow from an
-older commit, or run this on the VPS:
+The VPS keeps the newest five releases. Run maintenance commands such as
+`npm run backup` inside `current`, so the scripts match the running code. To
+roll back, run the workflow from an older commit, or run this on the VPS:
 
 ```sh
 cd /home/pmdb/pmdbfyi-node
