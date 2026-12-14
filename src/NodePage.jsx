@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import HistoryCharts from './HistoryCharts.jsx';
 import { appendRuns, DISK_BLOCKS, diskBlock, diskSpeed, endpointKey, networkEndpoints, networkMode } from './history-tables.mjs';
 
 const format = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
@@ -206,6 +207,7 @@ export default function NodePage({ hostname }) {
             ]} /><p className="node-updated">Last submitted: {dateLabel(data.updatedAt)}</p><p className="node-data-note">Hardware, user count, plans, and benchmarks are reported by contributors.</p></section>
           </div>
         </section>
+        <HistoryCharts speedRuns={data.history?.speedTests || []} diskRuns={data.history?.diskIo || []} />
         <div className="node-columns">
           <section className="node-panel" aria-labelledby="plans-heading"><div className="node-panel-heading"><h2 id="plans-heading">Pulsed Media plans</h2><p>{planTotal ? `${format.format(planTotal)} submitted ${planTotal === 1 ? 'plan' : 'plans'}` : 'No plan submissions yet.'}</p></div>
             {data.plans?.length ? <ul className="node-plan-list">{data.plans.map(plan => <li key={plan.name}><span>{plan.name}</span><strong aria-label={`${plan.count} ${plan.count === 1 ? 'user' : 'users'}`}>{format.format(plan.count)}</strong></li>)}</ul> : <p className="panel-empty">Plans appear when contributors include one with a YABS upload.</p>}
