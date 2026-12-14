@@ -100,6 +100,7 @@ function nextHistoryOffset(page) {
 }
 
 export default function NodePage({ hostname }) {
+  const fromRacks = new URLSearchParams(window.location.search).get('from') === 'racks';
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -186,7 +187,7 @@ export default function NodePage({ hostname }) {
   return <div className="app node-page">
     <header className="topbar"><a className="brand" href="/"><span className="brand-mark" aria-hidden="true">▦</span>pmdb<span className="brand-dot">.</span>fyi</a><span className="demo-label">A DATABASE OF PULSEDMEDIA NODES</span></header>
     <main>
-      <nav className="node-navigation" aria-label="Node navigation"><a className="back-link" href="/">← Back to all nodes</a><button type="button" onClick={() => setReload(value => value + 1)} disabled={loading}>Refresh node</button></nav>
+      <nav className="node-navigation" aria-label="Node navigation"><a className="back-link" href={fromRacks ? '/racks' : '/'}>{fromRacks ? '← Back to racks' : '← Back to all nodes'}</a><button type="button" onClick={() => setReload(value => value + 1)} disabled={loading}>Refresh node</button></nav>
       {loading && <p className="node-loading" role="status">Loading node details…</p>}
       {error && <div className="error-box" role="alert"><strong>{notFound ? 'Node not found' : 'Could not load node'}</strong><p>{error}</p>{!notFound && <button type="button" onClick={() => setReload(value => value + 1)}>Retry</button>}</div>}
       {!error && server && <div aria-busy={loading}>
