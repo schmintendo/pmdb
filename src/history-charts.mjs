@@ -16,13 +16,14 @@ export function networkSeries(runs, mode) {
 }
 
 // One point per run for a block size: combined throughput in MB/s (4k is KB/s in the tables, MB/s here).
+// A test without recognised units stays out: the tables print its raw number, the axis cannot.
 export function diskSeries(runs, block) {
   const points = [];
   for (const run of runs) {
     const test = (run.tests || []).find(item => diskBlock(item.blockSize) === block);
     const speed = test && diskSpeed(test.combined, test.speedUnits, block);
     const at = timeOf(run);
-    if (at == null || !speed) continue;
+    if (at == null || !speed || !speed.units) continue;
     const mb = speed.units === 'KB/s' ? speed.value / 1000 : speed.value;
     points.push({ at, value: mb });
   }

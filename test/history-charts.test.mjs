@@ -31,6 +31,17 @@ test('diskSeries reports combined throughput in MB/s for every block size', () =
   assert.deepEqual(diskSeries(runs, '64k'), []);
 });
 
+test('diskSeries leaves out tests whose units it cannot recognise', () => {
+  const unknown = [{ submittedAt: '2026-01-01T00:00:00.000Z', tests: [
+    { blockSize: '1m', combined: 1234 },
+    { blockSize: '64k', combined: 99, speedUnits: null },
+  ] }];
+  assert.deepEqual(diskSeries(unknown, '1m'), [], 'a bare number has no place on an MB/s axis');
+  assert.deepEqual(diskSeries(unknown, '64k'), []);
+  const known = [{ submittedAt: '2026-01-01T00:00:00.000Z', tests: [{ blockSize: '1m', combined: 100, speedUnits: 'MBps' }] }];
+  assert.deepEqual(diskSeries(known, '1m').map(point => point.value), [100], 'recognised units still plot');
+});
+
 test('scale maps points into the viewbox on a fixed ceiling, not the maximum of the node', () => {
   const a = [{ at: 0, v: 10 }, { at: 10, v: 20 }], b = [{ at: 5, v: 5 }, { at: 10, v: null }];
   const { max, lines } = scale([a, b], 'v', { width: 100, height: 100, pad: 0 });
