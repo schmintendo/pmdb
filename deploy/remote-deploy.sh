@@ -16,6 +16,7 @@ APP_DIR=${APP_DIR:-$HOME/pmdbfyi-node}
 SESSION=${SESSION:-pmdb}
 HEALTH_URL=${HEALTH_URL:-http://127.0.0.1:3000/api/health}
 KEEP_RELEASES=${KEEP_RELEASES:-5}
+KEEP_BACKUPS=${KEEP_BACKUPS:-10}
 
 die() { echo "$*" >&2; exit 1; }
 
@@ -31,6 +32,31 @@ plans_path=$(sed -n 's/^PLANS_PATH=//p' .env | tail -n 1)
 
 node_bin=$(ls -d "$HOME"/.nvm/versions/node/*/bin/node | sort -V | tail -n 1)
 [[ -x $node_bin ]] || die "no Node.js found under $HOME/.nvm"
+
+# Snapshot the live database before the release changes. The backup helper
+# takes the catalog write lock, so a concurrent upload waits instead of
+# producing a torn copy. Use the live release's copy when it exists.
+backup_database() {
+  local script dest
+  for script in current/scripts/backup.mjs scripts/backup.mjs "$staging/scripts/backup.mjs"; do
+    [[ -f $script ]] && break
+    script=
+  done
+  [[ -n $script ]] || die "no backup script found under $APP_DIR"
+
+  mkdir -p backups
+  dest="backups/pre-deploy-$(date -u +%Y%m%dT%H%M%SZ)-$sha.sqlite"
+  echo "backing up to $APP_DIR/$dest"
+  "$node_bin" --env-file="$APP_DIR/.env" "$script" "$dest" || die "the database backup failed; nothing was changed"
+  [[ -s $dest ]] || die "the backup is empty: $APP_DIR/$dest"
+}
+
+prune_backups() {
+  local old
+  while IFS= read -r old; do
+    rm -rf "$old" "$old.nodes"
+  done < <(ls -1t backups/pre-deploy-*.sqlite 2>/dev/null | tail -n +$((KEEP_BACKUPS + 1)))
+}
 
 stop_app() {
   local pid cwd
@@ -105,6 +131,8 @@ if [[ ! -s $staging/dist/index.html || ! -s $staging/server/index.mjs ]]; then
   die "the archive is incomplete"
 fi
 
+backup_database
+
 rm -rf "$release"
 mv "$staging" "$release"
 previous=$(readlink current 2>/dev/null || true)
@@ -119,6 +147,7 @@ if ! restart; then
 fi
 
 echo "deployed $sha"
+prune_backups
 
 # Keep the newest releases plus the live one; enough to roll back a bad deploy.
 live=$(readlink -f current)

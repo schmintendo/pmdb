@@ -344,6 +344,11 @@ The runner installs dependencies, runs `npm test`, builds the frontend and
 uploads a tarball of `dist/`, `server/`, `scripts/`, `config/` and the package
 files. The VPS unpacks it into `releases/<commit>`, repoints the `current`
 symlink and restarts the app in the `pmdb` tmux session on `127.0.0.1:3000`.
+
+Before anything changes, the script runs `scripts/backup.mjs` against the live
+database and writes `backups/pre-deploy-<time>-<commit>.sqlite` plus its
+`.nodes/` directory. A failed backup aborts the deploy with the old release
+still serving. The newest ten deploy backups are kept.
 The step fails if `http://127.0.0.1:3000/api/health` stays unhealthy, and then
 restores the release that was live before. Cloudflare answers HTTP 403 to GitHub
 runner addresses, so the workflow checks `https://pmdb.fyi/api/health` through
