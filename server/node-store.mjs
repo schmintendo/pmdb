@@ -135,3 +135,28 @@ export function readLatestPerf(filename) {
     };
   } finally { db.close(); }
 }
+
+// Every run of one node since `sinceIso`, reduced to what the benchmark page averages.
+export function readRunsSince(filename, sinceIso) {
+  if (!existsSync(filename)) return [];
+  const db = new DatabaseSync(filename, { readOnly: true });
+  try {
+    return db.prepare('SELECT measured_at, submitted_at, speed_json, disk_json FROM benchmark_runs WHERE coalesce(measured_at, submitted_at) >= ? ORDER BY id').all(sinceIso).map(run => ({
+      at: run.measured_at || run.submitted_at,
+      disk: JSON.parse(run.disk_json),
+      speed: JSON.parse(run.speed_json).map(({ mode, send, receive }) => ({ mode, send, receive })),
+    }));
+  } finally { db.close(); }
+}
+
+// Distinct plans reported for one node, used to classify its drive type when the plan name says it.
+export function readPlanNames(filename) {
+  if (!existsSync(filename)) return [];
+  const db = new DatabaseSync(filename, { readOnly: true });
+  try {
+    db.exec('PRAGMA busy_timeout=5000; PRAGMA trusted_schema=OFF; BEGIN');
+    const rows = db.prepare('SELECT DISTINCT plan FROM participants WHERE plan IS NOT NULL ORDER BY plan').all();
+    db.exec('COMMIT');
+    return rows.map(row => row.plan);
+  } finally { db.close(); }
+}

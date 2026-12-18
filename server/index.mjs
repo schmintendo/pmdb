@@ -40,6 +40,7 @@ export function createApp({ databasePath, distPath, uploadLimit = 30, uploadWind
       if (url.pathname === '/api/config' && req.method === 'GET') return json(res, 200, { uploadsEnabled: true, plans: planOptions() });
       if (url.pathname === '/api/servers' && req.method === 'GET') return json(res, 200, db.list());
       if (url.pathname === '/api/racks' && req.method === 'GET') return json(res, 200, db.racks());
+      if (url.pathname === '/api/benchmarks' && req.method === 'GET') return json(res, 200, db.benchmarks());
       const nodeRoute = url.pathname.match(/^\/api\/nodes\/([^/]+)$/);
       if (nodeRoute && req.method === 'GET') {
         let name;
@@ -99,7 +100,7 @@ export function createApp({ databasePath, distPath, uploadLimit = 30, uploadWind
       let pathname;
       try { pathname = decodeURIComponent(url.pathname); } catch { throw new InputError('Invalid URL.'); }
       let page = pathname === '/' ? 'index.html' : `.${pathname}`;
-      if (/^\/racks\/?$/.test(pathname)) page = 'index.html';
+      if (/^\/(racks|yabs)\/?$/.test(pathname)) page = 'index.html';
       if (/^\/nodes\/[^/]+\/?$/.test(pathname)) {
         normalizeHostname(pathname.slice('/nodes/'.length).replace(/\/$/, ''));
         page = 'index.html';

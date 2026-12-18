@@ -13,3 +13,14 @@
 .hangar-swatch { width: 34px; height: 8px; border-radius: 2px; background: linear-gradient(90deg, hsl(200 70% 55%), hsl(110 70% 50%), hsl(20 80% 55%)); }
 .metric-picker { display: inline-flex; gap: 10px; align-items: center; margin: 0 0 14px; color: var(--muted); }
 .metric-picker select { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; }
+.bench-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.verdict { display: inline-block; width: 1.4em; text-align: center; font-weight: 700; }
+.v-up { color: #7fd49a; }
+.v-same { color: #6fa8e8; }
+.v-down { color: #e8756f; }
+.bench-legend { color: var(--muted); margin: -12px 0 16px; font-size: 13px; }
+.bench-table th:not(:first-child) { text-align: right; }
+.only-selected { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); white-space: nowrap; }
+.bench-table tr.followed { background: rgba(127, 212, 154, .08); }
+.bench-table td input[type="checkbox"] { width: 16px; height: 16px; accent-color: #7fd49a; }
+.copy-status { color: var(--muted); font-size: 12px; }
