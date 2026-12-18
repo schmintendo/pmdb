@@ -150,6 +150,7 @@ export default function NodePage({ hostname }) {
       setData(previous => ({ ...previous, ...body, history: {
         speedTests: appendRuns(previous?.history?.speedTests, body.history?.speedTests),
         diskIo: appendRuns(previous?.history?.diskIo, body.history?.diskIo),
+        ioPressure: appendRuns(previous?.history?.ioPressure, body.history?.ioPressure),
       } }));
       setHasMore(nextOffset.current < (body.pagination?.totalRuns || 0));
     } catch (failure) {
@@ -207,7 +208,7 @@ export default function NodePage({ hostname }) {
             ]} /><p className="node-updated">Last submitted: {dateLabel(data.updatedAt)}</p><p className="node-data-note">Hardware, user count, plans, and benchmarks are reported by contributors.</p></section>
           </div>
         </section>
-        <HistoryCharts speedRuns={data.history?.speedTests || []} diskRuns={data.history?.diskIo || []} />
+        <HistoryCharts speedRuns={data.history?.speedTests || []} diskRuns={data.history?.diskIo || []} pressureRuns={data.history?.ioPressure || []} />
         <div className="node-columns">
           <section className="node-panel" aria-labelledby="plans-heading"><div className="node-panel-heading"><h2 id="plans-heading">Pulsed Media plans</h2><p>{planTotal ? `${format.format(planTotal)} submitted ${planTotal === 1 ? 'plan' : 'plans'}` : 'No plan submissions yet.'}</p></div>
             {data.plans?.length ? <ul className="node-plan-list">{data.plans.map(plan => <li key={plan.name}><span>{plan.name}</span><strong aria-label={`${plan.count} ${plan.count === 1 ? 'user' : 'users'}`}>{format.format(plan.count)}</strong></li>)}</ul> : <p className="panel-empty">Plans appear when contributors include one with a YABS upload.</p>}

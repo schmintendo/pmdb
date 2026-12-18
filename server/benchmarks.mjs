@@ -4,6 +4,7 @@ import { boundedText } from './submission.mjs';
 const EMPTY = () => ({ measuredAt: null, speedTests: [], diskIo: [] });
 const speedFields = ['mode', 'provider', 'location', 'send', 'receive', 'latency'];
 const diskFields = ['blockSize', 'read', 'write', 'combined', 'readIops', 'writeIops', 'combinedIops', 'speedUnits'];
+const pressureFields = ['avg10', 'avg60', 'avg300'];
 
 function list(value, label, limit) {
   if (value == null) return [];
@@ -18,6 +19,21 @@ function metric(value, label) {
   if (value == null) return null;
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > Number.MAX_SAFE_INTEGER) throw new InputError(`${label} must be a nonnegative JSON number or null.`);
   return value;
+}
+function pressure(value) {
+  if (value == null) return null;
+  object(value, 'IO pressure', [...pressureFields, 'full'], false);
+  let row = value;
+  if (Object.hasOwn(value, 'full')) {
+    for (const key of Object.keys(value)) if (key !== 'full') throw new InputError('Unexpected IO pressure field.');
+    row = value.full;
+    object(row, 'IO pressure full', pressureFields, true);
+  } else {
+    for (const key of Object.keys(value)) if (!pressureFields.includes(key)) throw new InputError('Unexpected IO pressure field.');
+  }
+  const result = Object.fromEntries(pressureFields.map(key => [key, metric(row[key], `IO pressure ${key}`)]));
+  if (pressureFields.some(key => result[key] == null)) throw new InputError('IO pressure requires avg10, avg60, and avg300.');
+  return result;
 }
 function speed(value) {
   object(value, 'speed test', speedFields, true);
@@ -37,7 +53,7 @@ function disk(value) {
 
 export function normalizedBenchmarks(value) {
   if (value == null) return EMPTY();
-  object(value, 'benchmarks', ['measuredAt', 'speedTests', 'diskIo'], true);
+  object(value, 'benchmarks', ['measuredAt', 'speedTests', 'diskIo', 'ioPressure', 'pressure'], true);
   let measuredAt = null;
   if (value.measuredAt != null) {
     if (typeof value.measuredAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value.measuredAt)) throw new InputError('Benchmark measuredAt must be a UTC ISO timestamp.');
@@ -45,7 +61,12 @@ export function normalizedBenchmarks(value) {
     if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 19) !== value.measuredAt.slice(0, 19)) throw new InputError('Benchmark measuredAt is invalid.');
     measuredAt = date.toISOString();
   }
-  return { measuredAt, speedTests: list(value.speedTests, 'Speed tests', 100).map(speed), diskIo: list(value.diskIo, 'Disk tests', 32).map(disk) };
+  const speedTests = list(value.speedTests, 'Speed tests', 100).map(speed);
+  const diskIo = list(value.diskIo, 'Disk tests', 32).map(disk);
+  const ioPressure = pressure(value.ioPressure ?? value.pressure);
+  const result = { measuredAt, speedTests, diskIo };
+  if (ioPressure) result.ioPressure = ioPressure;
+  return result;
 }
 
 export function yabsBenchmarks(data) {
@@ -65,5 +86,6 @@ export function yabsBenchmarks(data) {
       object(test, 'YABS fio test', [], false);
       return { blockSize: test.bs, read: test.speed_r, write: test.speed_w, combined: test.speed_rw, readIops: test.iops_r, writeIops: test.iops_w, combinedIops: test.iops_rw, speedUnits: test.speed_units };
     }),
+    ioPressure: data.ioPressure ?? data.pressure,
   });
 }

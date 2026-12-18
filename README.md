@@ -52,13 +52,25 @@ Generate JSON on the server being cataloged:
 curl -sL yabs.sh | bash -s -- -gw yabs.json
 ```
 
-This skips Geekbench and includes network and disk I/O benchmarks. Download
-`yabs.json` to your computer. Choose **Upload YABS** and supply the server
-hostname (a bare node name is accepted), your **submission identifier**, and the
-YABS file. **PulsedMedia plan** and **Number of users** are optional. QuickSync
-is inferred from the processor; there is no manual selection or upload-key field.
-The identifier does not have to be your actual username: choose any nickname
-or label and use exactly the same one for all your submissions.
+This skips Geekbench and includes network and disk I/O benchmarks. To include
+the node's I/O pressure, run this one-liner on the node to add the `full` line's
+avg10, avg60 and avg300 percentages to `yabs.json` before uploading (skip it
+when `/proc/pressure/io` is missing):
+
+```sh
+python3 -c "import json,re; f=re.search(r'^full\s+avg10=([0-9.]+)\s+avg60=([0-9.]+)\s+avg300=([0-9.]+)', open('/proc/pressure/io').read(), re.M); d=json.load(open('yabs.json')); d['ioPressure']={'avg10':float(f[1]),'avg60':float(f[2]),'avg300':float(f[3])}; json.dump(d,open('yabs.json','w'),indent=2)"
+```
+
+The upload reads `ioPressure` with numbers `avg10`, `avg60` and `avg300`; the
+running total is not collected. Download `yabs.json` to your computer. Choose
+**Upload YABS** and supply the server hostname (a bare node name is accepted),
+your **submission identifier**, and the YABS file. **PulsedMedia plan** and
+**Number of users** are optional. QuickSync is inferred from the processor;
+there is no manual selection or upload-key field. The identifier does not have
+to be your actual username: choose any nickname or label and use exactly the
+same one for all your submissions. A probe can generate a random hash on its
+first run, keep it in a small local file, and send that hash as `username` so
+its cron submissions share one identifier without asking the user.
 
 Run this separate command on the node and paste its integer output into
 **Number of users**:
@@ -118,9 +130,12 @@ hardware, OS/kernel/architecture, and the latest reported user count. A visible
 **Back to all nodes** control returns to the catalog.
 
 Three panels show aggregated **Pulsed Media plans**, **Historical speed tests**,
-and **Historical disk I/O**. Plan counts cover submitting identifiers, not all
-accounts on the node, and may differ from the reported user count. The same
-identifier on two different nodes is counted independently on each node.
+and **Historical disk I/O**. A **Trends** section charts the best send/receive
+per run, combined disk throughput per block size, and I/O pressure from the
+`full` line's avg10, avg60 and avg300 values. Plan counts cover submitting
+identifiers, not all accounts on the node, and may differ from the reported
+user count. The same identifier on two different nodes is counted independently
+on each node.
 
 YABS JSON `iperf` and `fio` data is stored with original units and its run
 timestamp (`runtime.start`), plus the submission time. If a test was skipped,
@@ -285,7 +300,9 @@ containing the JSON file as a string, plus any optional metadata. The raw endpoi
 continues to accept human-readable GiB/TiB field names.
 
 Optional raw `benchmarks` has `{ "measuredAt": "2026-11-02T12:00:00Z",
-"speedTests": [...], "diskIo": [...] }`. `measuredAt` may be null. Speed entries
+"speedTests": [...], "diskIo": [...], "ioPressure": { "avg10": 0, "avg60": 0, "avg300": 0 } }`.
+`measuredAt` and `ioPressure` may be null. `ioPressure` accepts the `full`
+line's `avg10`, `avg60`, and `avg300` nonnegative numbers. Speed entries
 allow `mode`, `provider`, `location`, `send`, `receive`, and `latency` (bounded
 strings or null). Disk entries allow `blockSize`, `read`, `write`, `combined`,
 `readIops`, `writeIops`, `combinedIops`, and `speedUnits`. Metrics are nonnegative
@@ -294,7 +311,8 @@ Limits are 100 speed endpoints and 32 disk tests per submission. Unknown raw
 nested fields are rejected. Refer to `server/benchmarks.mjs` for exact bounds.
 
 `GET /api/nodes/<hostname>?limit=20&offset=0` returns the node summary, plan
-counts, and history. Limit must be 1–100 and offset a nonnegative integer.
+counts, and history. History includes `ioPressure` when a stored run has it.
+Limit must be 1–100 and offset a nonnegative integer.
 `GET /api/config` returns `uploadsEnabled` and `plans`; `GET /api/servers`
 retains the main table's ten existing fields. No contributor identifiers are
 returned. `uploadsEnabled` is always true when configuration loads normally.

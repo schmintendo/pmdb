@@ -37,8 +37,12 @@ export function initializeNodeFile(filename, initialRecord = null) {
         submitted_at TEXT NOT NULL,
         speed_json TEXT NOT NULL,
         disk_json TEXT NOT NULL,
+        pressure_json TEXT,
         UNIQUE(username, fingerprint)
       ) STRICT;`);
+    if (!db.prepare('PRAGMA table_info(benchmark_runs)').all().some(column => column.name === 'pressure_json')) {
+      db.exec('ALTER TABLE benchmark_runs ADD COLUMN pressure_json TEXT');
+    }
     if (db.prepare('PRAGMA table_info(participants)').all().find(column => column.name === 'plan')?.notnull) {
       // Earlier versions required a plan. Retain every contributor and run
       // while allowing an identifier to contribute without knowing its plan.
@@ -75,14 +79,16 @@ export function writeNodeSubmission(db, record, now) {
   const benchmarks = record.benchmarks || {};
   const speed = benchmarks.speedTests || [];
   const disk = benchmarks.diskIo || [];
-  if (!speed.length && !disk.length) return;
+  const pressure = benchmarks.ioPressure || null;
+  if (!speed.length && !disk.length && !pressure) return;
   const measuredAt = benchmarks.measuredAt || null;
   const speedJson = JSON.stringify(speed), diskJson = JSON.stringify(disk);
-  const fingerprint = createHash('sha256').update(JSON.stringify({ measuredAt, speed, disk })).digest('hex');
+  const pressureJson = pressure ? JSON.stringify(pressure) : null;
+  const fingerprint = createHash('sha256').update(JSON.stringify(pressure ? { measuredAt, speed, disk, pressure } : { measuredAt, speed, disk })).digest('hex');
   db.prepare(`INSERT OR IGNORE INTO node_data.benchmark_runs
-    (username, fingerprint, measured_at, submitted_at, speed_json, disk_json)
-    VALUES (?, ?, ?, ?, ?, ?)`)
-    .run(record.username, fingerprint, measuredAt, now, speedJson, diskJson);
+    (username, fingerprint, measured_at, submitted_at, speed_json, disk_json, pressure_json)
+    VALUES (?, ?, ?, ?, ?, ?, ?)`)
+    .run(record.username, fingerprint, measuredAt, now, speedJson, diskJson, pressureJson);
 }
 
 export function readNodePage(filename, server, { limit = 20, offset = 0 } = {}) {
@@ -93,13 +99,16 @@ export function readNodePage(filename, server, { limit = 20, offset = 0 } = {}) 
     const plans = db.prepare('SELECT plan AS name, count(*) AS count FROM participants WHERE plan IS NOT NULL GROUP BY plan ORDER BY count(*) DESC, plan').all();
     const contributors = db.prepare('SELECT count(*) AS total FROM participants').get().total;
     const totalRuns = db.prepare('SELECT count(*) AS total FROM benchmark_runs').get().total;
-    const runs = db.prepare('SELECT id, measured_at, submitted_at, speed_json, disk_json FROM benchmark_runs ORDER BY id DESC LIMIT ? OFFSET ?').all(limit, offset);
+    const pressureRuns = db.prepare('SELECT count(*) AS total FROM benchmark_runs WHERE pressure_json IS NOT NULL').get().total;
+    const runs = db.prepare('SELECT id, measured_at, submitted_at, speed_json, disk_json, pressure_json FROM benchmark_runs ORDER BY id DESC LIMIT ? OFFSET ?').all(limit, offset);
     const history = { speedTests: [], diskIo: [] };
+    if (pressureRuns) history.ioPressure = [];
     for (const run of runs) {
       const common = { id: run.id, measuredAt: run.measured_at, submittedAt: run.submitted_at };
       const speed = JSON.parse(run.speed_json), disk = JSON.parse(run.disk_json);
       if (speed.length) history.speedTests.push({ ...common, tests: speed });
       if (disk.length) history.diskIo.push({ ...common, tests: disk });
+      if (run.pressure_json != null) history.ioPressure.push({ ...common, tests: [JSON.parse(run.pressure_json)] });
     }
     db.exec('COMMIT');
     return {

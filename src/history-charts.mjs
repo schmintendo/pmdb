@@ -30,6 +30,20 @@ export function diskSeries(runs, block) {
   return points.sort((a, b) => a.at - b.at);
 }
 
+// One point per run with the `full` line's avg10, avg60 and avg300 percentages.
+export function pressureSeries(runs) {
+  const points = [];
+  for (const run of runs) {
+    const test = run.tests?.[0] ?? run.ioPressure ?? run;
+    const at = timeOf(run);
+    if (at == null || !test) continue;
+    const values = Object.fromEntries(['avg10', 'avg60', 'avg300'].map(key => [key, typeof test[key] === 'number' && Number.isFinite(test[key]) ? test[key] : null]));
+    if (Object.values(values).every(value => value == null)) continue;
+    points.push({ at, ...values });
+  }
+  return points.sort((a, b) => a.at - b.at);
+}
+
 // Fixed ladder of y-axis ceilings, shared by every node, so two nodes are read on the same
 // scale unless one is far beyond the other. The ceiling is never the node's own maximum.
 export const CEILINGS = [100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000];
