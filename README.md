@@ -382,8 +382,8 @@ A push to `main` builds, tests and deploys the site to the production VPS.
 runs on the VPS.
 
 The runner installs dependencies, runs `npm test`, builds the frontend and
-uploads a tarball of `dist/`, `server/`, `scripts/`, `config/` and the package
-files. The VPS unpacks it into `releases/<commit>`, repoints the `current`
+uploads a tarball of `dist/`, `server/`, `scripts/`, `config/`, `src/` and the
+package files. The VPS unpacks it into `releases/<commit>`, repoints the `current`
 symlink and restarts the app in the `pmdb` tmux session on `127.0.0.1:3000`.
 
 Before anything changes, the script runs `scripts/backup.mjs` against the live

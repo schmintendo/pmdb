@@ -5,7 +5,7 @@
 #   remote-deploy.sh ARCHIVE COMMIT_SHA   deploy a new release
 #   remote-deploy.sh --rollback SHA       repoint to an existing release
 #
-# The archive holds dist/, server/, scripts/, config/ and the package files.
+# The archive holds dist/, server/, scripts/, config/, src/ and the package files.
 # Each release lives in $APP_DIR/releases/SHA and $APP_DIR/current points at
 # the live one. Durable state stays outside releases: data/, .env and the
 # plans file that PLANS_PATH names. A failed health check restores the
