@@ -19,7 +19,7 @@ export default function RacksPage() {
   }, []);
   const scene = useMemo(() => data && buildScene(data.servers, data.perfs, metric), [data, metric]);
   return <div className="app">
-    <header className="topbar"><a className="brand" href="/"><span className="brand-mark" aria-hidden="true">▦</span>pmdb<span className="brand-dot">.</span>fyi</a><nav className="topnav"><a href="/">Servers</a><a href="/racks" aria-current="page">Racks</a></nav></header>
+    <header className="topbar"><a className="brand" href="/"><span className="brand-mark" aria-hidden="true">▦</span>pmdb<span className="brand-dot">.</span>fyi</a><nav className="topnav"><a href="/">Servers</a><a href="/racks" aria-current="page">Racks</a><a href="/yabs">Benchmarks</a></nav></header>
     <main>
       <h1 className="racks-title">Racks</h1>
       <p className="racks-note">One hall per hostname prefix, one rack per node. Height and colour come from the latest result of the metric below{scene?.racks.length ? `; ${scene.racks.length} node(s), peak ${scene.peak.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${scene.metric.unit}` : ''}. Grey racks have no value for it yet.</p>
