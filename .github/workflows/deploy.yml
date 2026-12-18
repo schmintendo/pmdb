@@ -34,7 +34,7 @@ jobs:
         run: npm run build
 
       - name: Package
-        run: tar -czf "$RUNNER_TEMP/release.tar.gz" dist server scripts config package.json package-lock.json
+        run: tar -czf "$RUNNER_TEMP/release.tar.gz" dist server scripts config src package.json package-lock.json
 
       - name: Configure SSH
         env:
